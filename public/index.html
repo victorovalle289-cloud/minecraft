@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft</title>
+  <meta name="description" content="Minecraft">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================
+       ESTILO MINECRAFT CLÁSICO — UI PROFESIONAL
+       Pixel art, piedra tallada, madera y tierra
+       ============================================ */
+
+    @font-face {
+      font-family: 'MinecraftFallback';
+      src: local('Press Start 2P'), local('Courier New');
+    }
+
+    :root {
+      --mc-dark: #121212;
+      --mc-stone: #787878;
+      --mc-stone-dark: #444444;
+      --mc-stone-light: #9e9e9e;
+      --mc-dirt: #866043;
+      --mc-dirt-dark: #5a3d28;
+      --mc-dirt-light: #997150;
+      --mc-grass: #5b8e32;
+      --mc-grass-dark: #3e6320;
+      --mc-wood: #6b5335;
+      --mc-gold: #ffaa00;
+      --mc-red: #ef4444;
+      --mc-green: #55ff55;
+      --mc-cyan: #55ffff;
+      --mc-white: #ffffff;
+      --mc-gray: #b0b0b0;
+      --mc-panel-bg: #222222;
+      --mc-panel-border-light: #5a5a5a;
+      --mc-panel-border-dark: #151515;
+      --mc-inv-slot: #8f8f8f;
+      --mc-inv-slot-border: #353535;
+      --mc-inv-slot-inner: #c8c8c8;
+      --mc-text-shadow: #282828;
+      --font-mc: 'Press Start 2P', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000000;
+      font-family: var(--font-mc);
+      image-rendering: pixelated;
+      -webkit-font-smoothing: none;
+    }
+
+    /* ---- Canvas del Juego ---- */
+    #game-canvas {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    /* ---- Mira Central Pequeña (Crosshair Minecraft) ---- */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+      z-index: 10;
+      transition: transform 0.05s ease;
+    }
+
+    #crosshair::before,
+    #crosshair::after {
+      content: '';
+      position: absolute;
+      background-color: rgba(255, 255, 255, 0.95);
+      mix-blend-mode: difference;
+    }
+
+    #crosshair::before {
+      top: 7px;
+      left: 0;
+      width: 16px;
+      height: 2px;
+    }
+
+    #crosshair::after {
+      top: 0;
+      left: 7px;
+      width: 2px;
+      height: 16px;
+    }
+
+    /* ---- Marcador de Golpe (Hitmarker) ---- */
+    #hitmarker {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%) scale(0.8);
+      pointer-events: none;
+      z-index: 11;
+      opacity: 0;
+      transition: opacity 0.08s ease, transform 0.08s ease;
+    }
+
+    #hitmarker::before,
+    #hitmarker::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 22px;
+      height: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+    }
+
+    #hitmarker::before { transform: translate(-50%, -50%) rotate(45deg); }
+    #hitmarker::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+
+    #hitmarker.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    #hitmarker.headshot::before,
+    #hitmarker.headshot::after {
+      background: #facc15;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    /* ---- HUD de Arma y Modo [Q] ---- */
+    #weapon-hud {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(14, 14, 14, 0.88);
+      border: 3px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      padding: 8px 12px;
+      color: #ffffff;
+      font-family: var(--font-mc);
+      font-size: 9px;
+      z-index: 15;
+      pointer-events: none;
+      min-width: 210px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.6);
+    }
+
+    #weapon-mode-badge {
+      font-size: 8.5px;
+      color: #38bdf8;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    #weapon-mode-badge.weapons {
+      color: #f97316;
+    }
+
+    #weapon-name-display {
+      font-size: 9.5px;
+      color: #facc15;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    #weapon-ammo-display {
+      font-size: 10px;
+      color: #e5e7eb;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    /* ---- Overlays Visuales ---- */
+    #portal-overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.92) 0%, rgba(88, 28, 135, 0.98) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 0.4s ease;
+    }
+
+    #portal-overlay.warp { opacity: 0.92; }
+
+    #damage-overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle, transparent 30%, rgba(200, 0, 0, 0.75) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 38;
+      transition: opacity 0.12s ease;
+    }
+
+    #damage-overlay.hit { opacity: 1; }
+
+    /* ---- Mira Telescópica de Francotirador ---- */
+    #sniper-scope {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 12;
+      display: none;
+      background: radial-gradient(circle at center, transparent 28%, rgba(0, 0, 0, 0.96) 44%);
+    }
+
+    #sniper-scope.active { display: block; }
+
+    #sniper-scope::before,
+    #sniper-scope::after {
+      content: '';
+      position: absolute;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    #sniper-scope::before {
+      top: 50%; left: 0;
+      width: 100%; height: 2px;
+      transform: translateY(-50%);
+    }
+
+    #sniper-scope::after {
+      left: 50%; top: 0;
+      width: 2px; height: 100%;
+      transform: translateX(-50%);
+    }
+
+    /* ============================================
+       ELEMENTOS DE DEPURACIÓN Y BOTONES DE PRUEBA
+       Eliminados durante la partida para máxima inmersión
+       ============================================ */
+    #hud {
+      display: none !important;
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      background: rgba(18, 18, 18, 0.88);
+      border: 3px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      padding: 10px 14px;
+      color: var(--mc-white);
+      font-size: 9.5px;
+      line-height: 1.7;
+      pointer-events: none;
+    }
+
+    #hud.f3-debug {
+      display: block !important;
+    }
+
+    .top-actions,
+    #quest-hud,
+    #player-stats-bar {
+      display: none !important;
+    }
+
+    /* ============================================
+       HUD MINECRAFT CLÁSICO Y LIMPIO
+       ============================================ */
+    #minecraft-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .survival-status-row {
+      width: 486px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      padding: 0 4px;
+    }
+
+    .status-icons-group {
+      display: flex;
+      gap: 2px;
+      align-items: center;
+    }
+
+    .mc-icon {
+      width: 17px;
+      height: 17px;
+      display: inline-block;
+      image-rendering: pixelated;
+    }
+
+    .xp-level-row {
+      position: relative;
+      width: 486px;
+      height: 12px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .xp-bar-container {
+      width: 100%;
+      height: 6px;
+      background: #101010;
+      border: 1px solid #282828;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+      overflow: hidden;
+    }
+
+    #xp-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(180deg, #84cc16 0%, #3fbb10 60%, #288008 100%);
+      transition: width 0.15s ease-out;
+    }
+
+    #level-display {
+      position: absolute;
+      top: -10px;
+      font-family: var(--font-mc);
+      font-size: 13px;
+      font-weight: bold;
+      color: #80ff20;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 2px 2px 0 #0f380f;
+      letter-spacing: 0.5px;
+      pointer-events: none;
+    }
+
+    /* ============================================
+       NOTIFICACIONES TOAST (Sutiles y temporales)
+       ============================================ */
+    #toast-notification {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-15px);
+      background: rgba(14, 14, 14, 0.92);
+      border: 3px solid;
+      border-color: #ffcc44 #885500 #885500 #ffcc44;
+      padding: 8px 18px;
+      color: var(--mc-gold);
+      font-family: var(--font-mc);
+      font-size: 10px;
+      text-shadow: 1px 1px 0px #553300;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 3px 3px 0px rgba(0,0,0,0.7);
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast-notification.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .quest-item.completed {
+      border-color: #2e7d32;
+      background: rgba(22, 60, 15, 0.4);
+    }
+
+    .quest-header-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #ffffff;
+      margin-bottom: 3px;
+      text-shadow: 1px 1px 0px #111;
+      font-family: var(--font-mc);
+    }
+
+    .quest-reward {
+      color: #55ff55;
+      font-size: 9.5px;
+    }
+
+    .quest-desc {
+      font-size: 9px;
+      color: #b0b0b0;
+      margin-bottom: 5px;
+      line-height: 1.5;
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .quest-bar {
+      width: 100%;
+      height: 7px;
+      background: #141414;
+      border: 1px solid #444;
+      overflow: hidden;
+      margin-bottom: 3px;
+    }
+
+    .quest-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #86efac);
+      transition: width 0.3s ease;
+    }
+
+    .quest-progress {
+      font-size: 9px;
+      color: #999999;
+      text-align: right;
+      font-family: var(--font-mc);
+    }
+
+    /* ============================================
+       BARRA DE VIDA DE JEFES (BOSS BAR)
+       ============================================ */
+    .boss-bar-container {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 480px;
+      max-width: 90vw;
+      z-index: 16;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .boss-bar-container.active {
+      display: flex;
+      animation: boss-bar-appear 0.4s ease-out;
+    }
+
+    @keyframes boss-bar-appear {
+      from { opacity: 0; transform: translate(-50%, -16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .boss-name {
+      font-size: 11px;
+      color: #e879f9;
+      font-family: var(--font-mc);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+      text-shadow: 2px 2px 0px #3b0764, 0 0 10px rgba(217, 70, 239, 0.4);
+    }
+
+    .boss-bar-bg {
+      width: 100%;
+      height: 14px;
+      background: #11071f;
+      border: 3px solid;
+      border-color: #9333ea #3b0764 #3b0764 #9333ea;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .boss-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #c026d3, #a855f7, #f472b6);
+      transition: width 0.2s ease-out;
+    }
+
+    /* ============================================
+       BANNER DE VICTORIA DE JEFE
+       ============================================ */
+    .boss-victory-banner {
+      position: absolute;
+      top: 36%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(14, 14, 14, 0.95);
+      border: 4px solid;
+      border-color: #facc15 #854d0e #854d0e #facc15;
+      padding: 24px 34px;
+      text-align: center;
+      z-index: 48;
+      display: none;
+      box-shadow: 0 0 40px rgba(250, 204, 21, 0.6);
+      pointer-events: none;
+    }
+
+    .boss-victory-banner.show {
+      display: block;
+      animation: victory-pop 3.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes victory-pop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+      15% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+      25% { transform: translate(-50%, -50%) scale(1.0); }
+      80% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+      100% { opacity: 0; transform: translate(-50%, -60%) scale(0.9); }
+    }
+
+    .boss-victory-banner h2 {
+      font-size: 18px;
+      color: #facc15;
+      font-family: var(--font-mc);
+      text-shadow: 2px 2px 0px #713f12;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    .boss-victory-banner p {
+      font-size: 11px;
+      color: #ffffff;
+      font-family: var(--font-mc);
+      margin-bottom: 12px;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .banner-xp {
+      display: inline-block;
+      background: #14532d;
+      color: #4ade80;
+      border: 2px solid #22c55e;
+      padding: 6px 14px;
+      font-size: 10.5px;
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #052e16;
+    }
+
+    /* ============================================
+       HOTBAR INFERIOR — MINECRAFT CLÁSICO
+       ============================================ */
+    #hotbar-container {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      background: transparent;
+      padding: 0;
+      z-index: 15;
+    }
+
+    .hotbar-slot {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      background: var(--mc-inv-slot);
+      border: 3px solid;
+      border-color: var(--mc-inv-slot-border) var(--mc-inv-slot-inner) var(--mc-inv-slot-inner) var(--mc-inv-slot-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin: 0 -1px;
+    }
+
+    .hotbar-slot.active {
+      border: 4px solid var(--mc-white);
+      box-shadow: 0 0 0 2px var(--mc-dark);
+      background: var(--mc-inv-slot-inner);
+      z-index: 2;
+    }
+
+    .hotbar-slot.active.weapon {
+      border-color: var(--mc-red);
+      box-shadow: 0 0 0 2px #550000;
+    }
+
+    .slot-key {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: bold;
+      color: var(--mc-white);
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #333;
+    }
+
+    .hotbar-slot.active .slot-key {
+      color: var(--mc-gold);
+      text-shadow: 1px 1px 0px #553300;
+    }
+
+    .block-preview {
+      width: 26px;
+      height: 26px;
+      border: 1px solid rgba(0,0,0,0.25);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .slot-name {
+      font-size: 8.5px;
+      color: #333333;
+      font-weight: bold;
+      margin-top: 2px;
+      font-family: var(--font-mc);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 48px;
+    }
+
+    .hotbar-slot.active .slot-name {
+      color: #111111;
+    }
+
+    /* ============================================
+       MODALES — ESTILO INVENTARIO MINECRAFT
+       ============================================ */
+    .modal-box {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--mc-inv-slot);
+      border: 4px solid;
+      border-color: var(--mc-inv-slot-inner) var(--mc-inv-slot-border) var(--mc-inv-slot-border) var(--mc-inv-slot-inner);
+      padding: 20px 24px;
+      z-index: 35;
+      display: none;
+      box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-box.open {
+      display: block;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--mc-inv-slot-border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h3 {
+      font-size: 13px;
+      font-weight: bold;
+      text-transform: uppercase;
+      text-shadow: 2px 2px 0px var(--mc-text-shadow);
+      font-family: var(--font-mc);
+      letter-spacing: 0.5px;
+    }
+
+    .close-btn {
+      background: var(--mc-stone);
+      border: 3px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      color: var(--mc-white);
+      width: 30px;
+      height: 30px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: var(--font-mc);
+      font-size: 11px;
+      text-shadow: 1px 1px 0px #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      background: #cc3333;
+      border-color: #ff4444 #881111 #881111 #ff4444;
+    }
+
+    /* ---- Inventario ---- */
+    #inventory-modal {
+      width: 620px;
+      max-width: 95vw;
+    }
+
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .inv-item {
+      background: var(--mc-inv-slot-border);
+      border: 3px solid;
+      border-color: #222 #555 #555 #222;
+      padding: 12px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .inv-item:hover {
+      background: #555;
+      border-color: var(--mc-gold) #885500 #885500 var(--mc-gold);
+    }
+
+    .inv-item .item-icon {
+      width: 36px;
+      height: 36px;
+      border: 2px solid rgba(0,0,0,0.3);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .inv-item .item-title {
+      font-size: 9.5px;
+      color: var(--mc-white);
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #222;
+      text-align: center;
+    }
+
+    /* ---- Árbol de Habilidades ---- */
+    #skills-modal {
+      width: 580px;
+      max-width: 95vw;
+      border-color: #55cc55 #228822 #228822 #55cc55;
+    }
+
+    /* ---- Modal de Personalización de Skins / Ropa ---- */
+    #skin-modal {
+      width: 820px;
+      max-width: 95vw;
+      border-color: #38bdf8 #0284c7 #0284c7 #38bdf8;
+    }
+
+    .skin-modal-layout {
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+
+    .skin-preview-panel {
+      width: 220px;
+      flex-shrink: 0;
+      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+      border: 3px solid;
+      border-color: #38bdf8 #0c4a6e #0c4a6e #38bdf8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px;
+    }
+
+    #skin-preview-canvas {
+      width: 196px;
+      height: 230px;
+      display: block;
+    }
+
+    .skin-preview-name {
+      font-size: 9.5px;
+      color: #facc15;
+      text-align: center;
+      margin: 6px 0;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .skin-preview-nav {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .skin-preview-nav button {
+      flex: 1;
+      background: var(--mc-stone);
+      border: 2px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      color: #fff;
+      font-family: var(--font-mc);
+      font-size: 9px;
+      padding: 6px 4px;
+      cursor: pointer;
+    }
+
+    .skin-preview-nav button:hover {
+      background: #64748b;
+    }
+
+    .skin-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .skin-card {
+      background: var(--mc-inv-slot-border);
+      border: 3px solid;
+      border-color: #555 #222 #222 #555;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .skin-card:hover {
+      background: #484848;
+      border-color: var(--mc-gold) #885500 #885500 var(--mc-gold);
+    }
+
+    .skin-card.active {
+      border-color: #22c55e #15803d #15803d #22c55e;
+      background: rgba(34, 197, 94, 0.15);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
+    }
+
+    .skin-icon {
+      font-size: 30px;
+      margin-bottom: 6px;
+      filter: drop-shadow(2px 2px 0px rgba(0,0,0,0.5));
+    }
+
+    .skin-name {
+      font-size: 10.5px;
+      color: #ffffff;
+      font-weight: bold;
+      margin-bottom: 4px;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .skin-badge {
+      font-size: 8px;
+      padding: 2px 6px;
+      margin-bottom: 8px;
+      border: 1px solid;
+      display: inline-block;
+      font-weight: bold;
+    }
+
+    .skin-badge.común {
+      background: #1e3a8a;
+      border-color: #3b82f6;
+      color: #93c5fd;
+    }
+
+    .skin-badge.épico {
+      background: #581c87;
+      border-color: #a855f7;
+      color: #e9d5ff;
+    }
+
+    .skin-badge.legendario {
+      background: #713f12;
+      border-color: #eab308;
+      color: #fef08a;
+    }
+
+    .skin-desc {
+      font-size: 8.5px;
+      color: #b8b8b8;
+      line-height: 1.4;
+      margin-bottom: 12px;
+      flex-grow: 1;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .skin-equip-btn {
+      width: 100%;
+      background: var(--mc-stone);
+      border: 3px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      color: var(--mc-white);
+      padding: 7px;
+      font-size: 9.5px;
+      font-family: var(--font-mc);
+      cursor: pointer;
+    }
+
+    .skin-card.active .skin-equip-btn {
+      background: #15803d;
+      border-color: #22c55e #14532d #14532d #22c55e;
+      color: #86efac;
+    }
+
+    #skill-points-display {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: var(--mc-green);
+      margin-bottom: 14px;
+      background: rgba(0, 80, 0, 0.4);
+      padding: 6px 12px;
+      border: 2px solid #228822;
+      display: inline-block;
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #0a3f0a;
+    }
+
+    #skills-container {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .skill-card {
+      background: var(--mc-inv-slot-border);
+      border: 3px solid;
+      border-color: #555 #222 #222 #555;
+      padding: 12px;
+    }
+
+    .skill-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .skill-name {
+      font-size: 10.5px;
+      color: var(--mc-white);
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #222;
+    }
+
+    .skill-lvl {
+      font-size: 10px;
+      color: var(--mc-green);
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #0a3f0a;
+    }
+
+    .skill-desc {
+      font-size: 9px;
+      color: var(--mc-gray);
+      line-height: 1.5;
+      margin-bottom: 10px;
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #111;
+    }
+
+    .upgrade-btn {
+      width: 100%;
+      background: var(--mc-stone);
+      border: 3px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      color: var(--mc-gray);
+      padding: 8px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #333;
+    }
+
+    .upgrade-btn.active {
+      background: #338833;
+      border-color: #55cc55 #226622 #226622 #55cc55;
+      color: var(--mc-white);
+    }
+
+    .upgrade-btn.active:hover {
+      background: #44aa44;
+      color: #ffffaa;
+    }
+
+    /* ---- Controles Modal ---- */
+    #controls-modal {
+      width: 580px;
+      max-width: 95vw;
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      text-align: left;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 14px 16px;
+      border: 3px solid;
+      border-color: #222 #555 #555 #222;
+    }
+
+    .key-item {
+      font-size: 9.5px;
+      color: var(--mc-white);
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #111;
+      display: flex;
+      align-items: center;
+    }
+
+    .key-item span {
+      display: inline-block;
+      min-width: 70px;
+      background: var(--mc-stone);
+      color: var(--mc-white);
+      padding: 4px 6px;
+      margin-right: 8px;
+      border: 2px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      font-family: var(--font-mc);
+      font-size: 9px;
+      text-align: center;
+      text-shadow: 1px 1px 0px #333;
+    }
+
+    /* ============================================
+       PANTALLA DE INICIO (MENU MINECRAFT)
+       Diseño perfecto, centrado, oscuro y elegante
+       ============================================ */
+    #blocker {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: #21140d;
+      background-image: var(--mc-dirt-bg);
+      background-size: 64px 64px;
+      background-repeat: repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 25;
+      cursor: default;
+      transition: opacity 0.25s ease;
+    }
+
+    #blocker::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(0,0,0,0.3) 0%,
+        rgba(0,0,0,0.7) 65%,
+        rgba(0,0,0,0.92) 100%
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #instructions {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    /* ---- Logo Oficial MINECRAFT ---- */
+    .mc-title-block {
+      margin-bottom: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mc-logo {
+      font-size: 48px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #dedede;
+      text-transform: uppercase;
+      font-family: var(--font-mc);
+      line-height: 1.1;
+      text-shadow:
+        4px 4px 0px #3a3a3a,
+        7px 7px 0px #1a1a1a,
+        0 0 24px rgba(0,0,0,0.8);
+      -webkit-text-stroke: 1.5px #151515;
+      margin: 0;
+    }
+
+    /* ---- Botones de Menú Centrados ---- */
+    .mc-btn-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 420px;
+      align-items: center;
+    }
+
+    .play-btn {
+      display: block;
+      width: 100%;
+      background: var(--mc-stone);
+      color: var(--mc-white);
+      font-size: 13px;
+      font-weight: bold;
+      padding: 16px 20px;
+      letter-spacing: 1.5px;
+      text-align: center;
+      border: 4px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      text-shadow: 2px 2px 0px var(--mc-text-shadow);
+      font-family: var(--font-mc);
+      cursor: pointer;
+      position: relative;
+      box-shadow: 3px 3px 0px rgba(0,0,0,0.5);
+    }
+
+    .play-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .play-btn:hover {
+      background: #7575bc;
+      color: #ffffaa;
+      border-color: #9b9bdf #42427a #42427a #9b9bdf;
+    }
+
+    .play-btn:active {
+      border-color: var(--mc-stone-dark) var(--mc-stone-light) var(--mc-stone-light) var(--mc-stone-dark);
+      padding: 17px 19px 15px 21px;
+    }
+
+    .mc-btn-secondary {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .mc-btn-small {
+      flex: 1;
+      background: var(--mc-stone);
+      color: var(--mc-white);
+      font-size: 11px;
+      font-weight: bold;
+      padding: 14px 10px;
+      text-align: center;
+      border: 4px solid;
+      border-color: var(--mc-stone-light) var(--mc-stone-dark) var(--mc-stone-dark) var(--mc-stone-light);
+      text-shadow: 1px 1px 0px var(--mc-text-shadow);
+      font-family: var(--font-mc);
+      cursor: pointer;
+      position: relative;
+      box-shadow: 3px 3px 0px rgba(0,0,0,0.5);
+    }
+
+    .mc-btn-small::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .mc-btn-small:hover {
+      background: #7575bc;
+      color: #ffffaa;
+      border-color: #9b9bdf #42427a #42427a #9b9bdf;
+    }
+
+    .mc-btn-small:active {
+      border-color: var(--mc-stone-dark) var(--mc-stone-light) var(--mc-stone-light) var(--mc-stone-dark);
+      padding: 15px 9px 13px 11px;
+    }
+
+    .mc-corner-text {
+      position: absolute;
+      bottom: 12px;
+      font-size: 9px;
+      color: #888888;
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #000;
+      z-index: 1;
+    }
+
+    .mc-corner-text.left { left: 14px; }
+    .mc-corner-text.right { right: 14px; }
+
+    /* ============================================
+       PANTALLA DE MUERTE ("¡HAS MUERTO!")
+       ============================================ */
+    .death-screen {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(120, 0, 0, 0.84);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      padding: 20px;
+    }
+
+    .death-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .death-title {
+      font-size: 38px;
+      color: #ef233c;
+      font-family: var(--font-mc);
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      margin-bottom: 14px;
+      text-shadow:
+        3px 3px 0px #500000,
+        6px 6px 0px #200000,
+        0px 0px 30px rgba(255, 0, 0, 0.7);
+      animation: death-title-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes death-title-pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .death-score {
+      font-size: 13px;
+      color: #ffffff;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 0px #000;
+      font-family: var(--font-mc);
+    }
+
+    .death-stats-card {
+      background: rgba(15, 15, 15, 0.92);
+      border: 4px solid;
+      border-color: #555 #222 #222 #555;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      width: 100%;
+      max-width: 420px;
+      text-align: left;
+      box-shadow: 5px 5px 0px rgba(0,0,0,0.8);
+    }
+
+    .death-stat-row {
+      font-size: 10.5px;
+      color: #dddddd;
+      font-family: var(--font-mc);
+      margin: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      text-shadow: 1px 1px 0px #111;
+    }
+
+    .death-stat-row span:last-child {
+      color: var(--mc-gold);
+      font-weight: bold;
+    }
+
+    /* ============================================
+       PANTALLA FINAL "THE END" / FIN DEL JUEGO
+       ============================================ */
+    .the-end-screen {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: #000000;
+      background-image:
+        radial-gradient(white 1px, transparent 1px),
+        radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px);
+      background-size: 50px 50px, 90px 90px;
+      background-position: 0 0, 25px 25px;
+      z-index: 65;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.2s ease;
+      padding: 24px;
+    }
+
+    .the-end-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .the-end-content {
+      max-width: 620px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .the-end-title {
+      font-size: 44px;
+      color: #facc15;
+      font-family: var(--font-mc);
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      text-shadow: 4px 4px 0px #713f12, 0 0 30px rgba(250, 204, 21, 0.5);
+      margin-bottom: 6px;
+    }
+
+    .the-end-sub {
+      font-size: 13px;
+      color: #c084fc;
+      font-family: var(--font-mc);
+      margin-bottom: 22px;
+      text-shadow: 1px 1px 0px #3b0764;
+      letter-spacing: 2.5px;
+    }
+
+    .the-end-poem {
+      width: 100%;
+      font-size: 10.5px;
+      line-height: 2.0;
+      color: #e5e7eb;
+      font-family: var(--font-mc);
+      text-shadow: 1px 1px 0px #000;
+      margin-bottom: 20px;
+      background: rgba(15, 15, 25, 0.92);
+      border: 4px solid;
+      border-color: #6b21a8 #1f2937 #1f2937 #6b21a8;
+      padding: 20px 24px;
+      box-shadow: 0 0 25px rgba(107, 33, 168, 0.4);
+      text-align: left;
+    }
+
+    .poem-quote {
+      margin-bottom: 12px;
+      color: #fef08a;
+      font-weight: bold;
+    }
+
+    .poem-highlight {
+      margin-top: 12px;
+      color: #6ee7b7;
+      font-weight: bold;
+    }
+
+    .the-end-stats-card {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 20px;
+    }
+
+    .the-end-stat-col {
+      background: rgba(20, 20, 30, 0.85);
+      border: 2px solid #4b5563;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .the-end-stat-num {
+      font-size: 13px;
+      font-weight: bold;
+      color: #facc15;
+    }
+
+    .the-end-stat-lbl {
+      font-size: 8.5px;
+      color: #9ca3af;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="crosshair"></div>
+  <div id="hitmarker"></div>
+  <div id="sniper-scope"></div>
+  <div id="portal-overlay"></div>
+  <div id="damage-overlay"></div>
+
+  <div id="weapon-hud">
+    <div id="weapon-mode-badge">🧱 MODO CONSTRUCCIÓN [Q]</div>
+    <div id="weapon-name-display">🔫 Pistola Táctica</div>
+    <div id="weapon-ammo-display">Munición: 12 / 48</div>
+  </div>
+
+  <!-- Barra de Vida de Jefe Estilo Minecraft -->
+  <div id="boss-bar-container" class="boss-bar-container">
+    <div id="boss-name" class="boss-name">👑 GUARDIÁN TITÁNICO DEL PORTAL</div>
+    <div class="boss-bar-bg">
+      <div id="boss-bar-fill" class="boss-bar-fill" style="width: 100%;"></div>
+    </div>
+  </div>
+
+  <!-- Banner de Victoria de Jefe -->
+  <div id="boss-victory-banner" class="boss-victory-banner">
+    <h2>🏆 ¡JEFE DERROTADO!</h2>
+    <p>El Guardián Titánico ha caído</p>
+    <div class="banner-xp">+500 XP OBTENIDOS</div>
+  </div>
+
+  <div id="toast-notification"></div>
+
+  <!-- Panel de Depuración F3 (Opcional, oculto por defecto para pantalla 100% limpia) -->
+  <div id="hud">
+    <h2>MINECRAFT <span class="badge" id="dimension-badge">OVERWORLD</span></h2>
+    <div><strong>FPS:</strong> <span id="fps-display">60</span></div>
+    <div><strong>Hora:</strong> <span id="time-display" style="color: #ffaa00;">12:00 (Día ☀️)</span></div>
+    <div><strong>Posición:</strong> <span id="pos-display">X: 0 | Y: 1.8 | Z: 0</span></div>
+    <div><strong>Gravedad:</strong> <span id="gravity-display" style="color: #55ffff;">32 m/s²</span></div>
+    <div><strong>Bioma:</strong> <span id="biome-display" style="color: #55ff55;">Llanuras y Bosques</span></div>
+    <div><strong>Apuntando a:</strong> <span id="target-display" style="color: #aaaaaa;">Ninguno</span></div>
+  </div>
+
+  <!-- HUD MINECRAFT CLÁSICO Y LIMPIO (Supervivencia + Hotbar 9 ranuras) -->
+  <div id="minecraft-hud">
+    <!-- Fila de Supervivencia: 10 Corazones de Vida y 10 Muslos de Hambre -->
+    <div class="survival-status-row">
+      <div id="hearts-container" class="status-icons-group" title="Salud"></div>
+      <div id="hunger-container" class="status-icons-group" title="Hambre"></div>
+    </div>
+
+    <!-- Barra de Experiencia con Nivel Central -->
+    <div class="xp-level-row">
+      <div class="xp-bar-container">
+        <div id="xp-bar-fill"></div>
+      </div>
+      <div id="level-display">1</div>
+    </div>
+
+    <!-- Barra Rápida (Hotbar de 9 Ranuras) -->
+    <div id="hotbar-container">
+      <div class="hotbar-slot active" data-slot="1" data-block="1">
+        <span class="slot-key">1</span>
+        <div class="block-preview" style="background: #5b8e32;"></div>
+        <span class="slot-name">Pasto</span>
+      </div>
+      <div class="hotbar-slot" data-slot="2" data-block="2">
+        <span class="slot-key">2</span>
+        <div class="block-preview" style="background: #866043;"></div>
+        <span class="slot-name">Tierra</span>
+      </div>
+      <div class="hotbar-slot" data-slot="3" data-block="3">
+        <span class="slot-key">3</span>
+        <div class="block-preview" style="background: #7a7a7a;"></div>
+        <span class="slot-name">Piedra</span>
+      </div>
+      <div class="hotbar-slot" data-slot="4" data-block="4">
+        <span class="slot-key">4</span>
+        <div class="block-preview" style="background: #6b5335;"></div>
+        <span class="slot-name">Madera</span>
+      </div>
+      <div class="hotbar-slot" data-slot="5" data-block="5">
+        <span class="slot-key">5</span>
+        <div class="block-preview" style="background: #3c6e26;"></div>
+        <span class="slot-name">Hojas</span>
+      </div>
+      <div class="hotbar-slot" data-slot="6" data-block="6">
+        <span class="slot-key">6</span>
+        <div class="block-preview" style="background: #55ffff;">💎</div>
+        <span class="slot-name">Diamante</span>
+      </div>
+      <div class="hotbar-slot" data-slot="7" data-block="7">
+        <span class="slot-key">7</span>
+        <div class="block-preview" style="background: #100c1e;">⬛</div>
+        <span class="slot-name">Obsidiana</span>
+      </div>
+      <div class="hotbar-slot" data-slot="8" data-block="9">
+        <span class="slot-key">8</span>
+        <div class="block-preview" style="background: #ea580c;">🔥</div>
+        <span class="slot-name">Magma</span>
+      </div>
+      <div class="hotbar-slot" data-slot="9" data-block="12">
+        <span class="slot-key">9</span>
+        <div class="block-preview" style="background: #d97706;">🏖️</div>
+        <span class="slot-name">Arena</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Inventario (Tecla 'E') -->
+  <div id="inventory-modal" class="modal-box">
+    <div class="modal-header">
+      <h3 style="color: var(--mc-gold);">Inventario y Catálogo de Bloques</h3>
+      <button class="close-btn" id="close-inv-btn">✕</button>
+    </div>
+    <div class="inventory-grid">
+      <div class="inv-item" data-block="1">
+        <div class="item-icon" style="background: #5b8e32;">🌱</div>
+        <div class="item-title">Bloque Pasto</div>
+      </div>
+      <div class="inv-item" data-block="2">
+        <div class="item-icon" style="background: #866043;">🟤</div>
+        <div class="item-title">Bloque Tierra</div>
+      </div>
+      <div class="inv-item" data-block="3">
+        <div class="item-icon" style="background: #7a7a7a;">🪨</div>
+        <div class="item-title">Bloque Piedra</div>
+      </div>
+      <div class="inv-item" data-block="4">
+        <div class="item-icon" style="background: #6b5335;">🪵</div>
+        <div class="item-title">Tronco Roble</div>
+      </div>
+      <div class="inv-item" data-block="5">
+        <div class="item-icon" style="background: #3c6e26;">🍃</div>
+        <div class="item-title">Bloque Hojas</div>
+      </div>
+      <div class="inv-item" data-block="6">
+        <div class="item-icon" style="background: #55ffff;">💎</div>
+        <div class="item-title">Diamante Puro</div>
+      </div>
+      <div class="inv-item" data-block="7">
+        <div class="item-icon" style="background: #100c1e;">⬛</div>
+        <div class="item-title">Obsidiana</div>
+      </div>
+      <div class="inv-item" data-block="8">
+        <div class="item-icon" style="background: #dc2626;">🧨</div>
+        <div class="item-title">Mega TNT</div>
+      </div>
+      <div class="inv-item" data-block="9">
+        <div class="item-icon" style="background: #ea580c;">🔥</div>
+        <div class="item-title">Bloque Magma</div>
+      </div>
+      <div class="inv-item" data-block="10">
+        <div class="item-icon" style="background: #581c87;">🟣</div>
+        <div class="item-title">Netherrack</div>
+      </div>
+      <div class="inv-item" data-block="11">
+        <div class="item-icon" style="background: #a855f7;">✨</div>
+        <div class="item-title">Cristal Neón</div>
+      </div>
+      <div class="inv-item" data-block="12">
+        <div class="item-icon" style="background: #d97706;">🏖️</div>
+        <div class="item-title">Arena Desierto</div>
+      </div>
+      <div class="inv-item" data-block="13">
+        <div class="item-icon" style="background: #6e737b;">🏰</div>
+        <div class="item-title">Ladrillo Castillo</div>
+      </div>
+      <div class="inv-item" data-block="14">
+        <div class="item-icon" style="background: #a47e4f;">🪜</div>
+        <div class="item-title">Tablones Madera</div>
+      </div>
+      <div class="inv-item" data-block="15">
+        <div class="item-icon" style="background: #f472b6;">🌸</div>
+        <div class="item-title">Cerezo Rosado</div>
+      </div>
+      <div class="inv-item" data-block="16">
+        <div class="item-icon" style="background: #2563eb;">💧</div>
+        <div class="item-title">Agua Cristalina</div>
+      </div>
+      <div class="inv-item" data-block="17">
+        <div class="item-icon" style="background: #facc15;">🪙</div>
+        <div class="item-title">Bloque de Oro</div>
+      </div>
+      <div class="inv-item" data-block="18">
+        <div class="item-icon" style="background: #854d0e;">🧰</div>
+        <div class="item-title">Cofre Tesoro</div>
+      </div>
+      <div class="inv-item" data-block="19">
+        <div class="item-icon" style="background: #fbbf24;">💡</div>
+        <div class="item-title">Piedra Luminosa</div>
+      </div>
+    </div>
+    <div style="font-size: 9.5px; color: var(--mc-gray); text-align: center; font-family: var(--font-mc); text-shadow: 1px 1px 0px #111;">
+      Haz clic en un bloque para equiparlo. Pulsa <strong>E</strong> o <strong>ESC</strong> para volver al juego.
+    </div>
+  </div>
+
+  <!-- Modal del Árbol de Habilidades (Tecla 'K') -->
+  <div id="skills-modal" class="modal-box">
+    <div class="modal-header">
+      <h3 style="color: #55ff55;">Árbol de Habilidades Pasivas</h3>
+      <button class="close-btn" id="close-skills-btn">✕</button>
+    </div>
+    <div id="skill-points-display">1 Punto(s) Disponible(s)</div>
+    <div id="skills-container"></div>
+  </div>
+
+  <!-- Modal de Personalización de Ropa y Skins (Tecla 'C') -->
+  <div id="skin-modal" class="modal-box">
+    <div class="modal-header">
+      <h3 style="color: #38bdf8;">👕 Personalización de Personaje y Skins</h3>
+      <button class="close-btn" id="close-skins-modal-btn">✕</button>
+    </div>
+    <div class="skin-modal-layout">
+      <div class="skin-preview-panel">
+        <canvas id="skin-preview-canvas" width="196" height="230"></canvas>
+        <div class="skin-preview-name" id="skin-preview-name">Steve Clásico</div>
+        <div class="skin-preview-nav">
+          <button id="skin-prev-btn" type="button">◀ Ant</button>
+          <button id="skin-next-btn" type="button">Sig ▶</button>
+        </div>
+      </div>
+      <div class="skin-grid" id="skin-grid"></div>
+    </div>
+    <div style="font-size: 9.5px; color: var(--mc-gray); text-align: center; font-family: var(--font-mc); text-shadow: 1px 1px 0px #111;">
+      Selecciona una skin para equiparla. Pulsa <strong>V</strong> para cambiar a 3ª persona o <strong>ESC</strong> para volver.
+    </div>
+  </div>
+
+  <!-- Pantalla de Inicio — Menú Minecraft Clásico -->
+  <div id="blocker">
+    <div id="instructions">
+      <!-- Logo Oficial Minecraft -->
+      <div class="mc-title-block">
+        <h1 class="mc-logo">MINECRAFT</h1>
+      </div>
+
+      <!-- Botones Principales Centrados y Estéticos -->
+      <div class="mc-btn-container">
+        <button id="play-btn" class="play-btn">JUGAR MUNDO</button>
+        <div class="mc-btn-secondary">
+          <button id="open-controls-btn" class="mc-btn-small">📋 CONTROLES</button>
+          <button id="open-skills-start-btn" class="mc-btn-small">⚡ HABILIDADES</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Texto de esquinas auténticas de Minecraft -->
+    <div class="mc-corner-text left">Minecraft</div>
+    <div class="mc-corner-text right">© Mojang AB</div>
+  </div>
+
+  <!-- Modal de Controles -->
+  <div id="controls-modal" class="modal-box">
+    <div class="modal-header">
+      <h3 style="color: var(--mc-gold);">📋 Guía de Controles</h3>
+      <button class="close-btn" id="close-controls-btn">✕</button>
+    </div>
+    <div class="key-grid">
+      <div class="key-item"><span>W A S D</span> Movimiento 3D</div>
+      <div class="key-item"><span>MOUSE</span> Mirar 360°</div>
+      <div class="key-item"><span>ESPACIO</span> Saltar</div>
+      <div class="key-item"><span>SHIFT</span> Correr rápido</div>
+      <div class="key-item"><span>CLIC IZQ</span> Colocar / Disparar</div>
+      <div class="key-item"><span>CLIC DER</span> Romper / Abrir Cofre</div>
+      <div class="key-item"><span>Q</span> Modo Armas / Constr.</div>
+      <div class="key-item"><span>R</span> Recargar Arma</div>
+      <div class="key-item"><span>T</span> Solicitar Airdrop</div>
+      <div class="key-item"><span>1 - 9</span> Hotbar / Armas</div>
+      <div class="key-item"><span>H</span> Comer Alimento</div>
+      <div class="key-item"><span>E</span> Inventario Bloques</div>
+      <div class="key-item"><span>F3</span> Depuración (Info)</div>
+      <div class="key-item"><span>P</span> Cambiar Dimensión</div>
+      <div class="key-item"><span>O</span> Calidad Gráfica</div>
+      <div class="key-item"><span>F</span> Disparo TNT</div>
+      <div class="key-item"><span>J</span> Invocar Jefe</div>
+      <div class="key-item"><span>K</span> Habilidades</div>
+      <div class="key-item"><span>V / F5</span> Vista 1ª / 3ª Pers.</div>
+      <div class="key-item"><span>C</span> Ropa y Skins</div>
+      <div class="key-item"><span>ESC</span> Pausa / Menú</div>
+    </div>
+  </div>
+
+  <!-- Pantalla de Muerte Estilo Minecraft ("Has muerto") -->
+  <div id="death-screen" class="death-screen">
+    <h1 class="death-title">¡Has muerto!</h1>
+    <div class="death-score">Puntuación: <span id="death-score-val" style="color: #ffdd44;">0</span></div>
+    
+    <div class="death-stats-card">
+      <div class="death-stat-row">
+        <span>⚔️ Monstruos eliminados:</span>
+        <span id="death-kills-val">0</span>
+      </div>
+      <div class="death-stat-row">
+        <span>⛏️ Bloques destruidos:</span>
+        <span id="death-mined-val">0</span>
+      </div>
+      <div class="death-stat-row">
+        <span>🧱 Bloques colocados:</span>
+        <span id="death-placed-val">0</span>
+      </div>
+      <div class="death-stat-row">
+        <span>⭐ Nivel alcanzado:</span>
+        <span id="death-level-val">1</span>
+      </div>
+      <div class="death-stat-row">
+        <span>👑 Jefes derrotados:</span>
+        <span id="death-bosses-val">0</span>
+      </div>
+    </div>
+
+    <div class="mc-btn-container">
+      <button id="respawn-btn" class="play-btn">Reaparecer</button>
+      <button id="death-menu-btn" class="play-btn" style="margin-top: 10px;">Menú Principal</button>
+    </div>
+  </div>
+
+  <!-- Pantalla Final Cinemática — "The End" / Fin del Juego -->
+  <div id="the-end-screen" class="the-end-screen">
+    <div class="the-end-content">
+      <h1 class="the-end-title">MINECRAFT</h1>
+      <div class="the-end-sub">EL FIN • THE END</div>
+      <div class="the-end-poem">
+        <p class="poem-quote">"Veo al jugador. Ha despertado del sueño..."</p>
+        <p style="margin-bottom: 8px;">Construiste con tus manos sobre la tierra virgen, descendiste a las profundidades de la piedra y cruzaste el umbral hacia el abismo de las dimensiones.</p>
+        <p style="margin-bottom: 8px;">Has derrotado al Guardián Titánico y liberado el poder del universo cúbico.</p>
+        <p class="poem-highlight">El universo te ama, porque tú eres el universo. Despierta.</p>
+      </div>
+
+      <div class="the-end-stats-card">
+        <div class="the-end-stat-col">
+          <span class="the-end-stat-num" id="end-kills-val">0</span>
+          <span class="the-end-stat-lbl">Monstruos</span>
+        </div>
+        <div class="the-end-stat-col">
+          <span class="the-end-stat-num" id="end-mined-val">0</span>
+          <span class="the-end-stat-lbl">Minados</span>
+        </div>
+        <div class="the-end-stat-col">
+          <span class="the-end-stat-num" id="end-placed-val">0</span>
+          <span class="the-end-stat-lbl">Colocados</span>
+        </div>
+        <div class="the-end-stat-col">
+          <span class="the-end-stat-num" id="end-level-val">1</span>
+          <span class="the-end-stat-lbl">Nivel Final</span>
+        </div>
+      </div>
+
+      <div class="mc-btn-container" style="margin-top: 14px;">
+        <button id="the-end-continue-btn" class="play-btn">Continuar en Modo Libre</button>
+        <button id="the-end-menu-btn" class="play-btn" style="margin-top: 10px;">Menú Principal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script: Textura de tierra procedural para el fondo del menú -->
+  <script>
+    (function generateDirtBackground() {
+      var c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      var ctx = c.getContext('2d');
+
+      // Base color tierra
+      ctx.fillStyle = '#6b4226';
+      ctx.fillRect(0, 0, 64, 64);
+
+      // Variaciones de color estilo bloque de tierra
+      var dirtColors = [
+        '#55341a', '#7a5030', '#4a2c14', '#8b6038',
+        '#5e3a20', '#6f4828', '#3d220f', '#845830',
+        '#503018', '#694020', '#7f5530', '#593218'
+      ];
+
+      for (var x = 0; x < 64; x += 2) {
+        for (var y = 0; y < 64; y += 2) {
+          var seed = (x * 17 + y * 31 + x * y * 7) & 0xff;
+          if (seed > 40) {
+            ctx.fillStyle = dirtColors[seed % dirtColors.length];
+            ctx.fillRect(x, y, 2, 2);
+          }
+        }
+      }
+
+      for (var i = 0; i < 28; i++) {
+        var px = ((i * 37 + 13) % 62);
+        var py = ((i * 53 + 7) % 62);
+        ctx.fillStyle = 'rgba(160, 120, 80, 0.35)';
+        ctx.fillRect(px, py, 2, 2);
+      }
+
+      var dataUrl = c.toDataURL('image/png');
+      document.documentElement.style.setProperty('--mc-dirt-bg', 'url(' + dataUrl + ')');
+    })();
+  </script>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+
+</html>

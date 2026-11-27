@@ -1,0 +1,16 @@
+{
+  "name": "minecraft",
+  "version": "1.0.0",
+  "description": "Minecraft",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["threejs", "minecraft", "voxel", "fps", "game"],
+  "author": "Tech Lead Videojuegos",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2",
+    "three": "^0.165.0"
+  }
+}
